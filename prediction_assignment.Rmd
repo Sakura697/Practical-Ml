@@ -1,0 +1,67 @@
+---
+title: "practical Ml"
+author: "Anurag Mandal"
+date: "12/31/2025"
+output: html_document
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+library(caret)
+library(randomForest)
+library(dplyr)
+
+
+
+## R Markdown
+train_url <- "https://d396qusza40orc.cloudfront.net/predmachlearn/pml-training.csv"
+test_url <- "https://d396qusza40orc.cloudfront.net/predmachlearn/pml-testing.csv"
+
+training <- read.csv(train_url, na.strings = c("NA", "", "#DIV/0!"))
+testing <- read.csv(test_url, na.strings = c("NA", "", "#DIV/0!"))
+
+## Clean the data
+
+# Remove columns with too many missing values
+keep_cols <- colSums(is.na(training)) < 0.5 * nrow(training)
+training <- training[, keep_cols]
+testing  <- testing[, keep_cols]
+
+# Remove ID columns (first 7 columns are metadata)
+training <- training[, -c(1:7)]
+testing  <- testing[, -c(1:7)]
+
+
+## Train the model
+
+set.seed(123)
+
+trainIndex <- createDataPartition(training$classe, p = 0.7, list = FALSE)
+trainData <- training[trainIndex, ]
+testData  <- training[-trainIndex, ]
+
+model <- train(
+  classe ~ .,
+  data = trainData,
+  method = "rf",
+  trControl = trainControl(method = "cv", number = 3),
+  ntree = 100
+)
+
+final_predictions <- predict(model, testing)
+final_predictions
+
+
+```
+```{r}
+# Create prediction files for Coursera submission
+for (i in 1:length(final_predictions)) {
+  write.table(
+    final_predictions[i],
+    file = paste0("problem_id_", i, ".txt"),
+    quote = FALSE,
+    row.names = FALSE,
+    col.names = FALSE
+  )
+}
+```
